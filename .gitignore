@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.zip
+Zerogravity/
+zerogravity-test-results.json
+*.pending
+*.bak
