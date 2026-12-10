@@ -1,46 +1,49 @@
-# Zerogravity
+# Zerogravity 0.3.2
 
-Hub prototype cho Blox Fruits, hướng tới Delta trên Android/LDPlayer. Phiên bản 0.3.1 triển khai nền tảng G0–G1 với UI graphite/mint, chẩn đoán runtime, cấu hình và quản lý vòng đời tác vụ.
+Hub Blox Fruits cho Delta trên Android/LDPlayer. UI graphite/mint, chẩn đoán phiên game và ESP rương.
 
 ## Khởi chạy
 
-Dán dòng sau vào Delta rồi Execute. Đóng menu Delta để xem cửa sổ Zerogravity.
+Vào Blox Fruits rồi dán một dòng này vào Delta và Execute. Đóng menu Delta để xem hub.
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/jerrysieudang/Zerogravity/main/zerogravity-ui.lua"))()
 ```
 
-Loader tải toàn bộ script từ GitHub Raw, phù hợp khi clipboard chỉ chép được 2.100 byte. Cần kết nối mạng tới GitHub Raw.
+Loader tải đầy đủ script từ GitHub Raw, phù hợp với giới hạn dán 2.100 byte.
 
-## Trạng thái hiện tại
+## ESP rương
 
-- Đã triển khai Diagnostics, quét đối tượng có giới hạn, xuất báo cáo, cấu hình có schema/bản dự phòng, Stop All và cleanup khi đóng hoặc execute lại.
-- Auto Farm, Auto Quest, chiến đấu và ESP đang ở trạng thái chờ kiểm chứng dữ liệu build và triển khai gameplay.
-- Dữ liệu Sea/level ứng viên được gom trong profile.lua và cần đối chiếu trong phiên game.
-- Đã kiểm tra cục bộ bằng Lua 5.1 và Roblox services mô phỏng. Khả năng tương thích Delta và hiển thị UI thực tế vẫn cần nghiệm thu.
+Mở **Visuals → Chest ESP**. Thanh khoảng cách áp dụng ngay, từ 100 đến 2.000 stud, đo từ camera.
 
-## Mã nguồn và build
+- Chỉ đánh dấu model `SilverChest` nằm trực tiếp trong `Workspace.ChestModels`, theo dữ liệu người dùng đã cung cấp.
+- Nhãn hiển thị tên và khoảng cách, xuyên vật cản. Không thu thập hay mở rương.
+- Quét lại danh sách mỗi giây; cập nhật nhãn mỗi 0,2 giây. Tối đa 256 đối tượng trong container và 80 nhãn.
+- Tự dọn khi rương biến mất hoặc ra khỏi phạm vi. Tắt công tắc, **Stop All**, đóng UI hoặc execute lại sẽ dọn nhãn.
+- Phần Trạng thái rương ghi số tìm thấy, số đang hiện và số thiếu điểm neo. Rương chưa được client tải vào sẽ không xuất hiện.
+- Model rương khác tên và các Part `Chest1` trong Map chưa được xác minh nên chưa đánh dấu.
 
-Mã nguồn nằm trong project/. Python 3.10 trở lên, chỉ dùng thư viện chuẩn.
+## Diagnostics
+
+**Bắt đầu quét** chỉ khảo sát ChestModels, Enemies, NPCs và FruitSpawns. Kết quả bỏ tên mesh trang trí và animation; ghi vị trí nếu tìm được BasePart trong model. Báo cáo nêu rõ phạm vi, nhóm chưa tải được và giới hạn cắt ngắn.
+
+**Tạo và chép báo cáo** xuất JSON qua clipboard hoặc hộp văn bản. Thiết lập được lưu khi executor có API đọc/ghi tệp, kèm schema và bản dự phòng.
+
+## Trạng thái kiểm chứng
+
+- Người dùng đã xác nhận loader, UI và diagnostics của **0.3.1** trên Delta `1.1.748.1527`, Roblox `2.748.1527`, First Sea `2753915549`, PlaceVersion `4633`.
+- **0.3.2** đã qua 190 kiểm tra cục bộ với Lua 5.1 và Roblox services mô phỏng. ESP trên Delta thực tế cần nghiệm thu; không suy ra tương thích toàn bộ game từ lần chạy UI trước.
+- Auto Farm, Auto Quest, Kill Aura và Enemy ESP vẫn chưa triển khai. Dữ liệu cho các Sea khác chưa được thử trên target.
+
+## Build và kiểm thử
+
+Python 3.10 trở lên; chỉ dùng thư viện chuẩn. Không cần thư viện UI ngoài.
 
 ```powershell
 python .\project\build.py
-```
-
-Build tạo zerogravity-ui.lua, zerogravity-diagnostic.lua và manifest SHA-256 ở thư mục gốc. Đầu ra dùng LF để byte phân phối khớp manifest trên các hệ điều hành.
-
-## Kiểm thử
-
-Trên máy có Lua 5.1 DLL đi kèm OBS Studio, có thể chạy bộ kiểm thử bằng lệnh sau. Nếu DLL ở nơi khác, thay đường dẫn thực tế.
-
-```powershell
 python .\project\tests\run.py --lua-dll "C:\Program Files\obs-studio\bin\64bit\lua51.dll"
 ```
 
-Bộ kiểm thử bao phủ cấu hình hỏng, ghi thất bại, khôi phục dự phòng, tác vụ trùng, Stop All, cleanup, điểm khởi chạy và chẩn đoán lỗi. Đây là các kiểm tra cục bộ với Roblox services mô phỏng.
+Lệnh kiểm thử dùng Lua 5.1 DLL có sẵn từ OBS trên máy phát triển; DLL không được đóng gói. Thay đường dẫn nếu cài ở nơi khác.
 
-## Chẩn đoán
-
-Script hiển thị bước khởi động và lỗi nếu có. Diagnostics có nút làm mới thông tin, quét ứng viên và tạo báo cáo. Tệp zerogravity-smoke.lua kiểm tra khả năng execute và tạo UI tối thiểu. Tệp zerogravity-diagnostic.lua hỗ trợ xác minh mã dán và báo lỗi biên dịch/thực thi.
-
-Chi tiết phát triển nằm trong project/README.md. Lộ trình dài hạn hướng tới tiến trình First Sea, chuyển Sea, Second Sea, Third Sea và các mục tiêu endgame được kiểm thử theo từng build.
+Build xuất bundle, diagnostic và manifest SHA-256 dùng UTF-8/LF. Mã nguồn nằm trong `project/`; thông tin nghiệm thu trong [docs/VALIDATION.md](docs/VALIDATION.md).

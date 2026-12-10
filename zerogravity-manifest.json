@@ -1,17 +1,18 @@
 {
-  "version": "0.3.1",
-  "stage": "G0-G1",
+  "version": "0.3.2",
+  "stage": "G1-ESP",
   "runtimeVerified": false,
   "bundle": "zerogravity-ui.lua",
-  "sha256": "962c2aa1f9a3788673f29b9525f3d043dbd1393089228e92057b530763ed8eb9",
-  "diagnosticSha256": "05e2d1a3cad3bbb8482d65d90550b5d234398c93092fff83d02089cd8951137d",
+  "sha256": "e13af2f5a3a1bb822f971a04856260c3f77bf023a5cf3d64846be5254fd0c0ab",
+  "diagnosticSha256": "9f17bceb01b6d5d2704b007b640a9664c2cd971d3528c23ce9ee381527319249",
   "sources": {
     "bootstrap.lua": "10e4498786abdc683ffb0f693061575c5499e1163b5be3ee52096cf63295ac58",
-    "core.lua": "f4517f70c774058dd8f917e30aef3814d86ffe2dd0d1fe3913d245e1844379bf",
-    "profile.lua": "599a68921546b376821167092694ea914faed4f03da03c59d9d9dc50785e67f9",
-    "runtime.lua": "3e56a840f5c327cf1c33bb2b468b11866e459c2cc0da55d2e5ed9fef30a0389e",
-    "client.lua": "68ec046e91f1408b315bcdef8201ffccb2b4ee8e39af196203f7652677bf1f66",
-    "diagnostic.lua": "486bb60ef4863c71d7effa81b6ca68b44a575a27e119dd5d5eb0a1231d0e1b1a",
+    "core.lua": "aac74e97a0e1e61de0d32e5b083f7a11b0b25009f6f296f807ae8e72af002e63",
+    "profile.lua": "8c28210a25fda6445c44f8fbf34f02b5382d83da81c37d73ed66706687c9dc4a",
+    "world.lua": "82d9c7f00af848bf488853d079f00620cb453a9e192565cbf51fb408124bb1d2",
+    "runtime.lua": "1d2979125ee0c862520086521c355b0877650806a33d51a4720e669ee0b3fdad",
+    "client.lua": "fd418cdb57cf2bf5eead7f455e737fc1227b8f33292505f955776babb30cc98e",
+    "diagnostic.lua": "82c90fd8299f61cf42d6a3a0f82232c35d4cb386e279ee6f0fb42a723cb8d9fb",
     "build_diagnostic.py": "52955fa6767c3ea9fabd72b539553b594b123c5761b85752482a7b4f48546021"
   }
 }
