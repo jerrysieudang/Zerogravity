@@ -38,6 +38,7 @@ local drag = nil
 local sliderDrag = nil
 local selectTab
 local visualText
+local farmText
 
 local function connect(signal, callback, pageOnly)
     local connection = signal:Connect(function(...)
@@ -163,7 +164,8 @@ local function updateStatus()
 end
 local function setPreference(key, value)
     local ok, err
-    if key == "chestESP" then ok, err = runtime:chestESP(value)
+    if key == "autoFarm" then ok, err = runtime:autoFarm(value)
+    elseif key == "chestESP" then ok, err = runtime:chestESP(value)
     else ok, err = core:set(key, value) end
     if not ok then core:log("error", err) end
     if key == "monitor" and ok then runtime:monitor(value) end
@@ -285,7 +287,7 @@ local function diagnosticSummary()
         "Nhân vật  " .. (data.characterReady and "Sẵn sàng" or "Đang chờ"),
         "Cấu hình  " .. Runtime.store.status,
         "Khảo sát  " .. scan,
-        data.targetGame and (data.environmentPreviouslyObserved and "Môi trường build 4633 đã đối chiếu · ESP chưa nghiệm thu" or Profile.sourceStatus) or "Cần mở Blox Fruits để khảo sát dữ liệu",
+        data.targetGame and (data.environmentPreviouslyObserved and "Build 4633 đã đối chiếu · ESP đã xác nhận · farm đang thử nghiệm" or Profile.sourceStatus) or "Cần mở Blox Fruits để khảo sát dữ liệu",
     }, "\n")
 end
 local function action(title, description, caption, callback)
@@ -330,9 +332,15 @@ local pages = {
         end
     end,
     Farm = function()
-        unavailable("Auto Farm")
-        unavailable("Auto Quest")
-        choice("weapon", "Vũ khí ưu tiên", {"Melee", "Sword", "Blox Fruit"})
+        toggle("autoFarm", "Farm Bandit · thử nghiệm", "Level 1–9: nhận quest, bay trên quái, gom và đổi hitbox. Chưa nghiệm thu trên Delta.")
+        local frame = card("Trạng thái farm", "", 186, 28)
+        farmText = label(frame, "Đã tắt", UDim2.fromOffset(14, 42), UDim2.new(1, -28, 0, 132), 12, colors.muted)
+        farmText.TextYAlignment = Enum.TextYAlignment.Top
+        choice("weapon", "Vũ khí ưu tiên", {"Melee", "Sword"})
+        slider("flyHeight", "Độ cao trên quái", 6, 25, 1, " stud")
+        slider("gatherRadius", "Bán kính gom Bandit", 25, 200, 25, " stud")
+        slider("hitboxSize", "Kích thước hitbox cục bộ", 12, 60, 2, " stud")
+        slider("flySpeed", "Tốc độ bay tối đa", 10, 80, 5, " stud/s")
     end,
     Combat = function()
         unavailable("Kill Aura")
@@ -361,7 +369,7 @@ local pages = {
             updateStatus()
             selectTab("Settings")
         end)
-        card("Zerogravity · " .. Core.VERSION, "Nền tảng, chẩn đoán và ESP rương", 98, 28)
+        card("Zerogravity · " .. Core.VERSION, "Nền tảng, ESP rương và farm Bandit thử nghiệm", 98, 28)
         for index = math.max(1, #core.logs - 5), #core.logs do
             local entry = core.logs[index]
             card(entry.level, entry.message, 110, 28)
@@ -379,6 +387,7 @@ selectTab = function(name)
     end
     diagnosticText = nil
     visualText = nil
+    farmText = nil
     activeTab = name
     pageTitle.Text = name
     local descriptions = {
@@ -492,6 +501,12 @@ connect(Run.Heartbeat, function(delta)
     if os.clock() - lastRefresh >= 0.5 then
         lastRefresh = os.clock()
         updateStatus()
+        if farmText then
+            local data = runtime.farm.stats
+            farmText.Text = data.state .. " · " .. data.detail .. "\nGom cục bộ: " .. data.groupedLocal
+                .. " · lần kích hoạt: " .. data.attacks .. " · lần thấy máu giảm: " .. data.healthDrops
+                .. "\nYêu cầu quest: " .. data.questRequests
+        end
         if visualText and runtime.esp then
             local data = runtime.esp.stats
             visualText.Text = data.status .. " · tìm thấy " .. data.found .. " · hiện " .. data.shown
@@ -503,6 +518,7 @@ end)
 connect(player.CharacterAdded, function() runtime:sample() end)
 connect(player.CharacterRemoving, function()
     core:stop("discovery", "character changed")
+    runtime.farm:releaseCharacter()
     runtime:sample()
 end)
 Boot.mark("UI_LAYOUT")

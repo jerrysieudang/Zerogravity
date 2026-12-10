@@ -1,12 +1,12 @@
 -- Pure Lua core. Roblox and executor services are supplied by the client adapter.
 local Core = {}
 Core.__index = Core
-Core.VERSION = "0.3.2"
+Core.VERSION = "0.4.0"
 Core.SCHEMA = 1
 Core.DEFAULTS = {
-    monitor = true, chestESP = false, weapon = "Melee", radius = 30, distance = 500,
+    monitor = true, chestESP = false, autoFarm = false, flyHeight = 12, flySpeed = 45, gatherRadius = 100, hitboxSize = 40, weapon = "Melee", radius = 30, distance = 500,
 }
-local preferences = {"monitor", "chestESP", "weapon", "radius", "distance"}
+local preferences = {"monitor", "chestESP", "autoFarm", "flyHeight", "flySpeed", "gatherRadius", "hitboxSize", "weapon", "radius", "distance"}
 
 local function copy(source)
     local result = {}
@@ -15,10 +15,17 @@ local function copy(source)
 end
 
 local function normalize(key, value)
-    if key == "monitor" or key == "chestESP" then
+    if key == "monitor" or key == "chestESP" or key == "autoFarm" then
         if type(value) == "boolean" then return value end
     elseif key == "weapon" then
         if value == "Melee" or value == "Sword" or value == "Blox Fruit" then return value end
+    elseif key == "flyHeight" or key == "flySpeed" or key == "gatherRadius" or key == "hitboxSize" then
+        if type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge then
+            local limits = {flyHeight = {6,25,1}, flySpeed = {10,80,5}, gatherRadius = {25,200,25}, hitboxSize = {12,60,2}}
+            local range = limits[key]
+            local value = range[1] + math.floor((value-range[1])/range[3]+0.5)*range[3]
+            return math.max(range[1],math.min(range[2],value))
+        end
     elseif key == "radius" or key == "distance" then
         if type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge then
             local minimum, maximum, step = 5, 100, 5

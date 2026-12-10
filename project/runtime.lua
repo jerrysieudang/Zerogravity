@@ -2,6 +2,7 @@
 local Runtime = {}
 local Http = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
+local Replicated = game:GetService("ReplicatedStorage")
 local clipboard = type(setclipboard) == "function" and setclipboard or nil
 local fileRead = type(readfile) == "function" and readfile or nil
 local fileWrite = type(writefile) == "function" and writefile or nil
@@ -30,6 +31,8 @@ function Runtime.new(player)
     Boot.mark("CONFIG_READY")
     self.core:log("info", "Zerogravity " .. Core.VERSION .. " started")
     self.core:log("info", Runtime.store.status)
+    self.core:set("autoFarm", false)
+    self.farm = Farm.new(self.core, player, Workspace, Replicated)
 
     function self:sample()
         local snapshot = {
@@ -111,6 +114,15 @@ function Runtime.new(player)
         return ok, err
     end
 
+    function self:autoFarm(enabled)
+        local ok, err = self.farm:enable(enabled)
+        if not ok then
+            self.farm.stats.state, self.farm.stats.detail = "ERROR", tostring(err)
+            self.core:log("error", tostring(err))
+        end
+        return ok, err
+    end
+
     function self:scan()
         if self.core.tasks.discovery then return false, "Đang quét dữ liệu" end
         if not self:sample().targetGame then return false, "Cần mở Blox Fruits để quét dữ liệu" end
@@ -167,6 +179,7 @@ function Runtime.new(player)
                 discovery = self.discovery or {status = "Chưa quét"},
                 candidates = self.candidates,
                 visuals = self.esp and self.esp.stats or {status = "Chưa sẵn sàng"},
+                farm = {status = self.farm.stats, inputs = self.farm:inspect()},
             })
         end)
         self.lastExport = ok and raw or ("Không tạo được JSON: " .. tostring(raw))
@@ -187,6 +200,7 @@ function Runtime.new(player)
         self.core:stopAll("Stop All")
         self.core:set("monitor", false)
         self.core:set("chestESP", false)
+        self.core:set("autoFarm", false)
         self.core:log("info", "Stop All completed")
     end
 
@@ -202,6 +216,7 @@ function Runtime.new(player)
 
     function self:destroy()
         if self.core.destroyed then return end
+        self.farm:enable(false)
         self.core:destroy()
         if self.core.dirty then self:save(false) end
     end
