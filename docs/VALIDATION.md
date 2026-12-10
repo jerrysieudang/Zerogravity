@@ -33,3 +33,7 @@ Hành vi ESP được kiểm tra với service mô phỏng: công tắc UI, kho�
 5. Diagnostics → Bắt đầu quét → Tạo và chép báo cáo. Kết quả phải có scope=targeted, danh sách missingRoots và visuals.
 
 Không mở rộng chestNames hoặc gắn nhãn các Part Chest1 chỉ từ tên. Auto Quest/Auto Farm còn cần bằng chứng cơ chế nhận nhiệm vụ và chiến đấu trong build đang chạy.
+
+## Cập nhật từ người dùng sau 0.3.2
+
+Kindmops đã xác nhận thấy rương bạc trên đảo tân thủ và nhãn tự xóa sau khi nhặt. Nhận quest/farm chưa có kết quả target; xem STARTER_FARM.md cho bản 0.4.0.
