@@ -134,6 +134,7 @@ ZG_CHECKS = checks
 '''
 entry_checks = execute('local mock = ' + module('tests/roblox_mock.lua') + '\nlocal BUNDLE = [====[' + bundle + ']====]\n' + smoke, 'mock-client-smoke', count_result=True)
 world_checks = execute('local mock = ' + module('tests/roblox_mock.lua') + '\nlocal session = assert(loadstring([====[' + bundle + ']====]))()\nlocal test = ' + module('tests/world.spec.lua') + '\nZG_CHECKS = test(session, mock)', 'world-esp-behavior', count_result=True)
+farm_checks = execute('local mock = ' + module('tests/roblox_mock.lua') + '\nlocal Profile = ' + module('profile.lua') + '\nlocal Farm = ' + module('farm.lua') + '\nlocal boot = assert(loadstring([====[' + bundle + ']====]))\nlocal test = ' + module('tests/farm.spec.lua') + '\nZG_CHECKS = test(boot,mock,Farm)', 'farm-behavior', count_result=True)
 probe = (ROOT.parent / 'zerogravity-smoke.lua').read_text(encoding='utf-8')
 execute(probe, 'standalone-probe-syntax', compile_only=True)
 execute('local mock = ' + module('tests/roblox_mock.lua') + '\n' + probe + '''
@@ -201,7 +202,7 @@ result = {
     'bundleSha256': hashlib.sha256((ROOT.parent / 'zerogravity-ui.lua').read_bytes()).hexdigest(),
     'diagnosticSha256': hashlib.sha256((ROOT.parent / 'zerogravity-diagnostic.lua').read_bytes()).hexdigest(),
     'syntaxRuntime': 'Installed OBS Lua 5.1 DLL',
-    'coreChecks': core_checks, 'mockClientChecks': entry_checks, 'worldChecks': world_checks,
+    'coreChecks': core_checks, 'mockClientChecks': entry_checks, 'worldChecks': world_checks, 'farmChecks': farm_checks,
     'standaloneProbeChecks': 3, 'diagnosticChecks': diagnostic_checks,
     'luauRuntimeVerified': False, 'deltaRuntimeVerified': False,
     'renderingVerified': False,

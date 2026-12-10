@@ -27,9 +27,15 @@ local vectorMeta = {__sub = function(a, b) return setmetatable({X = a.X - b.X, Y
 Vector2 = {new = function(x, y) return setmetatable({X = x, Y = y}, vectorMeta) end}
 Vector2.zero = Vector2.new(0, 0)
 local vector3Meta = {}
+vector3Meta.__add = function(a,b) return Vector3.new(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+vector3Meta.__mul = function(a,b) return Vector3.new(a.X*b,a.Y*b,a.Z*b) end
 vector3Meta.__sub = function(a, b) return Vector3.new(a.X-b.X, a.Y-b.Y, a.Z-b.Z) end
 vector3Meta.__index = function(a, key) if key == "Magnitude" then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end end
 Vector3 = {new = function(x, y, z) return setmetatable({X=x, Y=y, Z=z}, vector3Meta) end}
+CFrame = {new = function(x,y,z)
+    local p = type(x)=="table" and x or Vector3.new(x or 0,y or 0,z or 0)
+    return {Position=p}
+end, lookAt = function(position, target) return {Position=position, Target=target} end}
 UDim = {new = function(scale, offset) return {Scale = scale, Offset = offset} end}
 UDim2 = {new = function(x, xo, y, yo) return {X = UDim.new(x or 0, xo or 0), Y = UDim.new(y or 0, yo or 0)} end}
 UDim2.fromOffset = function(x, y) return UDim2.new(0, x, 0, y) end
@@ -73,10 +79,26 @@ function meta.__newindex(self, key, value)
     end
     rawset(self, key, value)
 end
+local innerIndex = meta.__index
+meta.__index = function(self,key)
+    if key=="CFrame" then return rawget(self,"_cframe") or CFrame.new(rawget(self,"Position") or Vector3.new(0,0,0)) end
+    return innerIndex(self,key)
+end
+local oldNewIndex=meta.__newindex
+meta.__newindex=function(self,key,value)
+    if key=="CFrame" then rawset(self,"_cframe",value);rawset(self,"Position",value.Position);return end
+    return oldNewIndex(self,key,value)
+end
 local oldIndex = meta.__index
 meta.__index = function(self, key) if key == "Parent" then return rawget(self, "_parent") end; return oldIndex(self, key) end
 Instance = {new = function(class)
-    return setmetatable({ClassName = class, Name = class, _children = {}, _events = {}, _properties = {}}, meta)
+    local item=setmetatable({ClassName = class, Name = class, _children = {}, _events = {}, _properties = {}}, meta)
+    if class=="Part" or class=="MeshPart" then
+        item.Position,item.Size,item.CanCollide,item.Anchored=Vector3.new(0,0,0),Vector3.new(2,2,1),true,false
+        item.AssemblyLinearVelocity=Vector3.new(0,0,0)
+    elseif class=="Humanoid" then item.AutoRotate,item.Health,item.MaxHealth=true,100,100
+    elseif class=="Tool" then item.Enabled=true end
+    return item
 end}
 function methods:GetChildren()
     local copy = {}
@@ -111,12 +133,18 @@ local function object(class, name, parent)
     item.Name, item.Parent = name, parent
     return item
 end
+function methods:EquipTool(tool) tool.Parent=self.Parent end
+function methods:Activate() self.activations=(self.activations or 0)+1; if self.OnActivate then self.OnActivate() end end
+function methods:Deactivate() self.deactivations=(self.deactivations or 0)+1 end
+function methods:InvokeServer(...) assert(self.OnInvoke,"No mock server callback"); return self.OnInvoke(...) end
 local player = object("Player", "TestPlayer")
 local gui = object("PlayerGui", "PlayerGui", player)
 local data = object("Folder", "Data", player)
 object("IntValue", "Level", data).Value = 35
 player.Character = object("Model", "Character")
 object("Humanoid", "Humanoid", player.Character).Health = 100
+object("Part", "HumanoidRootPart", player.Character)
+object("Backpack", "Backpack", player)
 local workspace = object("Workspace", "Workspace")
 workspace.CurrentCamera = {ViewportSize = Vector2.new(1280, 720), CFrame = {Position = Vector3.new(0,0,0)}}
 local chests = object("Folder", "ChestModels", workspace)
@@ -141,15 +169,21 @@ end
 function http:JSONDecode(raw) assert(serialized[raw], "unknown mock JSON"); return serialized[raw] end
 local services = {
     Players = {LocalPlayer = player}, UserInputService = {InputChanged = signal(), InputEnded = signal()},
-    HttpService = http, RunService = {Heartbeat = heartbeat}, Workspace = workspace,
+    HttpService = http, RunService = {Heartbeat = heartbeat}, Workspace = workspace, ReplicatedStorage = object("ReplicatedStorage", "ReplicatedStorage"),
 }
 game = {GameId = 994732206, PlaceId = 2753915549, PlaceVersion = 999}
 function game:GetService(name) return assert(services[name], "Unknown mock service " .. name) end
 function game:IsLoaded() return true end
 local clock = 0
 local delayed = {}
+local controls = {queueDeferred=false, deferred={}}
 task = {
-    defer = function(callback) callback() end,
+    defer = function(callback)
+        local token={callback=callback}
+        if controls.queueDeferred then controls.deferred[#controls.deferred+1]=token else callback() end
+        return token
+    end,
+    cancel = function(token) token.cancelled=true end,
     delay = function(duration, callback) delayed[#delayed + 1] = {at = clock + duration, callback = callback} end,
 }
 os.clock = function() return clock end
@@ -162,10 +196,19 @@ local function findButton(parent, text)
     end
 end
 return {
-    object = object, chest = chest, player = player, gui = gui, heartbeat = heartbeat, services = services,
+    controls = controls, object = object, chest = chest, player = player, gui = gui, heartbeat = heartbeat, services = services,
     findButton = findButton,
     advance = function(delta)
         clock = clock + delta
+        local deferred=controls.deferred;controls.deferred={}
+        for _,token in ipairs(deferred) do if not token.cancelled then token.callback() end end
+        local character=player.Character
+        local root=character and character:FindFirstChild("HumanoidRootPart")
+        if root and not controls.freezeFlight then
+            for _,item in ipairs(root:GetChildren()) do
+                if item:IsA("AlignPosition") and item.Position then root.CFrame=CFrame.new(item.Position) end
+            end
+        end
         heartbeat:Fire(delta)
         local pending = delayed
         delayed = {}
