@@ -41,6 +41,8 @@ function Runtime.new(player)
             local ok, value = pcall(function() return game[property] end)
             snapshot[property] = ok and value or "unavailable"
         end
+        snapshot.environmentPreviouslyObserved = snapshot.PlaceId == Profile.observedEnvironment.placeId
+            and snapshot.PlaceVersion == Profile.observedEnvironment.placeVersion
         snapshot.targetGame = snapshot.GameId == Profile.universeId
         snapshot.seaCandidate = snapshot.targetGame and Profile.placeToSea[snapshot.PlaceId] or nil
         snapshot.executor = "Không có API nhận diện"
@@ -96,33 +98,55 @@ function Runtime.new(player)
         return ok, err
     end
 
+    function self:attachVisuals(parent)
+        self.esp = World.newESP(self.core, parent, Workspace)
+        if self.core.config.chestESP then self:chestESP(true) end
+    end
+
+    function self:chestESP(enabled)
+        if enabled and not self:sample().targetGame then return false, "Cần mở Blox Fruits" end
+        if not self.esp then return false, "Giao diện chưa sẵn sàng" end
+        local ok, err = self.esp:enable(enabled)
+        if not ok then self.core:log("error", tostring(err)) end
+        return ok, err
+    end
+
     function self:scan()
         if self.core.tasks.discovery then return false, "Đang quét dữ liệu" end
-        if not self.snapshot.targetGame then return false, "Cần mở Blox Fruits để quét dữ liệu" end
-        local queue, head, visited = {Workspace}, 1, 0
+        if not self:sample().targetGame then return false, "Cần mở Blox Fruits để quét dữ liệu" end
+        local queue, head = {}, 1
         self.candidates = {}
-        self.discovery = {status = "Đang quét", visited = 0}
-        return self.core:start("discovery", 0.05, function()
-            local processed = 0
-            while head <= #queue and visited < 3000 and processed < 100 do
-                local object = queue[head]
-                head, visited, processed = head + 1, visited + 1, processed + 1
-                if object and (object == Workspace or object.Parent) then
-                    local name = string.lower(object.Name)
-                    if #self.candidates < 80 and (name:find("chest", 1, true) or name:find("fruit", 1, true) or name == "enemies" or name == "npcs") then
-                        self.candidates[#self.candidates + 1] = {
-                            name = object.Name, class = object.ClassName, path = object:GetFullName(),
-                        }
-                    end
-                    for _, child in ipairs(object:GetChildren()) do
-                        if #queue < 5000 then queue[#queue + 1] = child end
+        self.discovery = {status = "Đang quét", visited = 0, scope = "targeted", missingRoots = {}, truncated = false}
+        for _, spec in ipairs(Profile.world.discoveryRoots) do
+            local root = World.resolve(Workspace, spec.path)
+            if root then
+                queue[#queue + 1] = {object = root, category = "container"}
+                local children = root:GetChildren()
+                local limit = math.min(#children, Profile.world.objectBudget)
+                if #children > limit then self.discovery.truncated = true end
+                for index = 1, limit do
+                    local object = children[index]
+                    if object:IsA("Model") or (spec.category == "spawn" and (object:IsA("BasePart") or object:IsA("Attachment"))) then
+                        queue[#queue + 1] = {object = object, category = spec.category}
                     end
                 end
+            else
+                self.discovery.missingRoots[#self.discovery.missingRoots + 1] = table.concat(spec.path, ".")
             end
-            self.discovery.visited = visited
-            if head > #queue or visited >= 3000 then
-                self.discovery.status = head > #queue and "Hoàn tất" or "Đã đạt giới hạn quét"
-                self.core:log("info", "Discovery visited " .. visited .. ", candidates " .. #self.candidates)
+        end
+        return self.core:start("discovery", 0.05, function()
+            local processed = 0
+            while head <= #queue and processed < 20 do
+                local entry = queue[head]
+                head, processed = head + 1, processed + 1
+                if entry.object.Parent then
+                    self.candidates[#self.candidates + 1] = World.describe(entry.object, entry.category)
+                end
+            end
+            self.discovery.visited = head - 1
+            if head > #queue then
+                self.discovery.status = self.discovery.truncated and "Đã đạt giới hạn phạm vi mục tiêu" or "Hoàn tất phạm vi mục tiêu"
+                self.core:log("info", "Targeted discovery visited " .. self.discovery.visited .. ", candidates " .. #self.candidates)
                 self.core:stop("discovery", "complete")
             end
         end, function(reason)
@@ -142,6 +166,7 @@ function Runtime.new(player)
                 tasks = taskStates, logs = self.core.logs,
                 discovery = self.discovery or {status = "Chưa quét"},
                 candidates = self.candidates,
+                visuals = self.esp and self.esp.stats or {status = "Chưa sẵn sàng"},
             })
         end)
         self.lastExport = ok and raw or ("Không tạo được JSON: " .. tostring(raw))
@@ -161,6 +186,7 @@ function Runtime.new(player)
     function self:stopAll()
         self.core:stopAll("Stop All")
         self.core:set("monitor", false)
+        self.core:set("chestESP", false)
         self.core:log("info", "Stop All completed")
     end
 

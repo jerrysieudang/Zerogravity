@@ -37,6 +37,7 @@ local tabMarkers = {}
 local drag = nil
 local sliderDrag = nil
 local selectTab
+local visualText
 
 local function connect(signal, callback, pageOnly)
     local connection = signal:Connect(function(...)
@@ -87,6 +88,7 @@ local screen = create("ScreenGui", playerGui, {
     ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 })
 Boot.mainGui = screen
+runtime:attachVisuals(screen)
 local safeArea = create("Frame", screen, {
     Name = "SafeArea", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 })
@@ -160,7 +162,9 @@ local function updateStatus()
     status.Text = "v" .. Core.VERSION .. " · " .. tostring(core:count()) .. " tác vụ"
 end
 local function setPreference(key, value)
-    local ok, err = core:set(key, value)
+    local ok, err
+    if key == "chestESP" then ok, err = runtime:chestESP(value)
+    else ok, err = core:set(key, value) end
     if not ok then core:log("error", err) end
     if key == "monitor" and ok then runtime:monitor(value) end
     updateStatus()
@@ -184,6 +188,7 @@ end
 local function toggle(key, title, description)
     local frame = card(title, description)
     local hit = button(frame, "", UDim2.new(1, -72, 0.5, -24), UDim2.fromOffset(60, 48))
+    hit.Name = "Toggle_" .. key
     hit.BackgroundTransparency = 1
     local track = create("Frame", hit, {
         Position = UDim2.fromOffset(4, 10), Size = UDim2.fromOffset(52, 28), BorderSizePixel = 0,
@@ -280,7 +285,7 @@ local function diagnosticSummary()
         "Nhân vật  " .. (data.characterReady and "Sẵn sàng" or "Đang chờ"),
         "Cấu hình  " .. Runtime.store.status,
         "Khảo sát  " .. scan,
-        data.targetGame and Profile.sourceStatus or "Cần mở Blox Fruits để khảo sát dữ liệu",
+        data.targetGame and (data.environmentPreviouslyObserved and "Môi trường build 4633 đã đối chiếu · ESP chưa nghiệm thu" or Profile.sourceStatus) or "Cần mở Blox Fruits để khảo sát dữ liệu",
     }, "\n")
 end
 local function action(title, description, caption, callback)
@@ -301,7 +306,7 @@ local pages = {
             runtime:sample()
             diagnosticText.Text = diagnosticSummary()
         end)
-        action("Khảo sát đối tượng", "Quét có giới hạn, ghi tên và đường dẫn ứng viên rương/trái/NPC.", "Bắt đầu quét", function()
+        action("Khảo sát đối tượng", "Quét riêng ChestModels/Enemies/NPCs/FruitSpawns; bỏ mesh trang trí.", "Bắt đầu quét", function()
             local ok, err = runtime:scan()
             if not ok then core:log("info", err) end
             diagnosticText.Text = diagnosticSummary()
@@ -334,7 +339,10 @@ local pages = {
         slider("radius", "Bán kính ưu tiên", 5, 100, 5, " stud")
     end,
     Visuals = function()
-        unavailable("Chest ESP")
+        toggle("chestESP", "Chest ESP", "Đánh dấu SilverChest trong ChestModels; không đánh dấu mesh hoặc điểm spawn.")
+        local frame = card("Trạng thái rương", "", 112, 28)
+        visualText = label(frame, "", UDim2.fromOffset(14, 42), UDim2.new(1, -28, 0, 60), 12, colors.muted)
+        visualText.TextYAlignment = Enum.TextYAlignment.Top
         unavailable("Enemy ESP")
         slider("distance", "Khoảng cách ESP ưu tiên", 100, 2000, 100, "")
     end,
@@ -353,7 +361,7 @@ local pages = {
             updateStatus()
             selectTab("Settings")
         end)
-        card("Zerogravity · " .. Core.VERSION, "G0–G1 · Nền tảng và chẩn đoán", 98, 28)
+        card("Zerogravity · " .. Core.VERSION, "Nền tảng, chẩn đoán và ESP rương", 98, 28)
         for index = math.max(1, #core.logs - 5), #core.logs do
             local entry = core.logs[index]
             card(entry.level, entry.message, 110, 28)
@@ -370,6 +378,7 @@ selectTab = function(name)
         if child:IsA("GuiObject") then child:Destroy() end
     end
     diagnosticText = nil
+    visualText = nil
     activeTab = name
     pageTitle.Text = name
     local descriptions = {
@@ -483,6 +492,11 @@ connect(Run.Heartbeat, function(delta)
     if os.clock() - lastRefresh >= 0.5 then
         lastRefresh = os.clock()
         updateStatus()
+        if visualText and runtime.esp then
+            local data = runtime.esp.stats
+            visualText.Text = data.status .. " · tìm thấy " .. data.found .. " · hiện " .. data.shown
+                .. " · thiếu điểm neo " .. data.missingAnchor .. (data.limited and " · đã chạm giới hạn" or "")
+        end
         if diagnosticText then diagnosticText.Text = diagnosticSummary() end
     end
 end)

@@ -66,14 +66,14 @@ import.Activated:Connect(function()
 end)
 run.Activated:Connect(function()
     if running then return end
-    if input.Text == "" then report("Ô mã đang trống. Dán bản UI 0.3.1 trước."); return end
+    if input.Text == "" then report("Ô mã đang trống. Dán bản UI 0.3.2 trước."); return end
     local source = canonical(input.Text)
     if #source ~= expectedBytes or checksum(source) ~= expectedChecksum then
-        report("Mã dán chưa khớp bản UI 0.3.1.\nNhận " .. #source .. " byte; cần " .. expectedBytes .. " byte.\nChép lại toàn bộ mã bằng nút Copy code của đúng tệp.")
+        report("Mã dán chưa khớp bản UI 0.3.2.\nNhận " .. #source .. " byte; cần " .. expectedBytes .. " byte.\nChép lại toàn bộ mã bằng nút Copy code của đúng tệp.")
         return
     end
     if type(loadstring) ~= "function" then report("Mã đã khớp nhưng loadstring không khả dụng."); return end
-    local loaded, fn, err = pcall(loadstring, source, "Zerogravity-0.3.1")
+    local loaded, fn, err = pcall(loadstring, source, "Zerogravity-0.3.2")
     if not loaded then report("Lỗi gọi bộ biên dịch: " .. tostring(fn)); return end
     if type(fn) ~= "function" then report("COMPILE ERROR\n" .. tostring(err)); return end
     report("Mã dán đã khớp. Biên dịch OK. Đang chạy…")
