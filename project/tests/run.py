@@ -79,7 +79,7 @@ local runtime = previous.runtime
 local ok = runtime:scan()
 check(ok, "Discovery must start in target game")
 for _ = 1, 10 do mock.advance(0.1) end
-check(#runtime.candidates == 1 and runtime.candidates[1].name == "Chest", "Discovery must report candidates")
+check(#runtime.candidates == 5 and runtime.candidates[2].name == "SilverChest", "Discovery must report targeted candidates without mesh noise")
 check(not runtime.core.tasks.discovery, "Discovery must finish")
 mock.findButton(previous.gui, "Settings").Activated:Fire()
 mock.findButton(previous.gui, "Lưu ngay").Activated:Fire()
@@ -133,6 +133,7 @@ print("Mocked Roblox entry-point checks passed: " .. checks)
 ZG_CHECKS = checks
 '''
 entry_checks = execute('local mock = ' + module('tests/roblox_mock.lua') + '\nlocal BUNDLE = [====[' + bundle + ']====]\n' + smoke, 'mock-client-smoke', count_result=True)
+world_checks = execute('local mock = ' + module('tests/roblox_mock.lua') + '\nlocal session = assert(loadstring([====[' + bundle + ']====]))()\nlocal test = ' + module('tests/world.spec.lua') + '\nZG_CHECKS = test(session, mock)', 'world-esp-behavior', count_result=True)
 probe = (ROOT.parent / 'zerogravity-smoke.lua').read_text(encoding='utf-8')
 execute(probe, 'standalone-probe-syntax', compile_only=True)
 execute('local mock = ' + module('tests/roblox_mock.lua') + '\n' + probe + '''
@@ -200,7 +201,7 @@ result = {
     'bundleSha256': hashlib.sha256((ROOT.parent / 'zerogravity-ui.lua').read_bytes()).hexdigest(),
     'diagnosticSha256': hashlib.sha256((ROOT.parent / 'zerogravity-diagnostic.lua').read_bytes()).hexdigest(),
     'syntaxRuntime': 'Installed OBS Lua 5.1 DLL',
-    'coreChecks': core_checks, 'mockClientChecks': entry_checks,
+    'coreChecks': core_checks, 'mockClientChecks': entry_checks, 'worldChecks': world_checks,
     'standaloneProbeChecks': 3, 'diagnosticChecks': diagnostic_checks,
     'luauRuntimeVerified': False, 'deltaRuntimeVerified': False,
     'renderingVerified': False,

@@ -26,6 +26,10 @@ end
 local vectorMeta = {__sub = function(a, b) return setmetatable({X = a.X - b.X, Y = a.Y - b.Y}, getmetatable(a)) end}
 Vector2 = {new = function(x, y) return setmetatable({X = x, Y = y}, vectorMeta) end}
 Vector2.zero = Vector2.new(0, 0)
+local vector3Meta = {}
+vector3Meta.__sub = function(a, b) return Vector3.new(a.X-b.X, a.Y-b.Y, a.Z-b.Z) end
+vector3Meta.__index = function(a, key) if key == "Magnitude" then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end end
+Vector3 = {new = function(x, y, z) return setmetatable({X=x, Y=y, Z=z}, vector3Meta) end}
 UDim = {new = function(scale, offset) return {Scale = scale, Offset = offset} end}
 UDim2 = {new = function(x, xo, y, yo) return {X = UDim.new(x or 0, xo or 0), Y = UDim.new(y or 0, yo or 0)} end}
 UDim2.fromOffset = function(x, y) return UDim2.new(0, x, 0, y) end
@@ -82,10 +86,15 @@ end
 function methods:FindFirstChild(name) for _, child in ipairs(self._children) do if child.Name == name then return child end end end
 function methods:WaitForChild(name) return self:FindFirstChild(name) end
 function methods:FindFirstChildOfClass(class) for _, child in ipairs(self._children) do if child.ClassName == class then return child end end end
-function methods:IsA(class) return self.ClassName == class or (class == "GuiObject" and guiClasses[self.ClassName]) or false end
+function methods:IsA(class) return self.ClassName == class or (class == "BasePart" and (self.ClassName == "Part" or self.ClassName == "MeshPart")) or (class == "GuiObject" and guiClasses[self.ClassName]) or false end
 function methods:GetPropertyChangedSignal(name)
     if not self._properties[name] then self._properties[name] = signal() end
     return self._properties[name]
+end
+function methods:IsDescendantOf(parent)
+    local item = self.Parent
+    while item do if item == parent then return true end; item = item.Parent end
+    return false
 end
 function methods:GetFullName() return self.Parent and (self.Parent:GetFullName() .. "." .. self.Name) or self.Name end
 function methods:Destroy()
@@ -109,8 +118,17 @@ object("IntValue", "Level", data).Value = 35
 player.Character = object("Model", "Character")
 object("Humanoid", "Humanoid", player.Character).Health = 100
 local workspace = object("Workspace", "Workspace")
-workspace.CurrentCamera = {ViewportSize = Vector2.new(1280, 720)}
-object("Model", "Chest", workspace)
+workspace.CurrentCamera = {ViewportSize = Vector2.new(1280, 720), CFrame = {Position = Vector3.new(0,0,0)}}
+local chests = object("Folder", "ChestModels", workspace)
+local chest = object("Model", "SilverChest", chests)
+chest.PrimaryPart = object("Part", "Body", chest)
+chest.PrimaryPart.Position = Vector3.new(10,0,0)
+object("Animation", "ChestIdle", chest)
+local map = object("Folder", "Map", workspace)
+object("MeshPart", "Meshes/Bloxfruits_Pirate7", map).Position = Vector3.new(0,0,0)
+local npcs = object("Folder", "NPCs", workspace)
+object("Model", "Blox Fruit Dealer", npcs)
+object("Folder", "Enemies", workspace)
 local heartbeat = signal()
 local serialized, serial = {}, 0
 local http = {}
@@ -144,7 +162,7 @@ local function findButton(parent, text)
     end
 end
 return {
-    player = player, gui = gui, heartbeat = heartbeat, services = services,
+    object = object, chest = chest, player = player, gui = gui, heartbeat = heartbeat, services = services,
     findButton = findButton,
     advance = function(delta)
         clock = clock + delta
